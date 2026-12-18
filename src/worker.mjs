@@ -57,6 +57,9 @@ export default {
       }
       return res;
     }
+    if (["/web-assets/tokens.css", "/web-assets/home.css", "/web-assets/auth.css", "/web-assets/BubblgumSans-Variable.woff2", "/web-assets/BubblgumSans-OFL.txt"].includes(path) || /^\/web-assets\/icons\/(?:[a-z0-9-]+\.(?:svg|png|ico))$/.test(path)) {
+      return env.ASSETS.fetch(request);
+    }
     if (!oauthPaths.has(path) && path !== "/mcp") {
       return new Response("Not found", { status: 404 });
     }

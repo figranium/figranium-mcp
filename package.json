@@ -30,7 +30,7 @@
     "dist/"
   ],
   "scripts": {
-    "build": "tsc && cp api-home.html dist/index.html",
+    "build": "tsc && cp api-home.html dist/index.html && cp -R web-assets dist/",
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/test/*.test.js",
     "prepare": "npm run build",
     "prepublishOnly": "npm run build",
