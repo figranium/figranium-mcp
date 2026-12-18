@@ -1,0 +1,28 @@
+@font-face {
+  font-family: "Bubblgum Sans";
+  src: url("./BubblgumSans-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+:root { color-scheme: light; }
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; background: var(--bubblgum-role-surface); color: var(--bubblgum-role-text); font: 400 16px/1.5 var(--bubblgum-typography-family-sans); }
+main { width: min(100%, 520px); min-width: 0; }
+.brand { display: flex; justify-content: center; margin-bottom: 24px; }
+.brand img { width: 150px; height: auto; filter: invert(1); }
+.card { background: var(--bubblgum-role-background); padding: clamp(24px, 6vw, 40px); border-radius: 36px; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.04; letter-spacing: -.045em; font-weight: 400; font-variation-settings: "ROND" 100; margin: 0 0 16px; overflow-wrap: anywhere; text-wrap: balance; }
+.intro { color: var(--bubblgum-role-text-secondary); margin: 0 0 26px; }
+.client { color: var(--bubblgum-role-primary); }
+label { display: block; margin: 16px 0 8px; }
+input { font: inherit; color: inherit; width: 100%; min-width: 0; min-height: 54px; border: 0; border-radius: 999px; background: var(--bubblgum-role-surface); padding: 12px 18px; }
+input::placeholder { color: var(--bubblgum-role-text-secondary); opacity: .82; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--bubblgum-role-focus); outline-offset: 4px; }
+.note { display: flex; align-items: flex-start; gap: 10px; margin: 20px 0 0; color: var(--bubblgum-role-text-secondary); font-size: .92rem; }
+.lock { display: inline-flex; flex: none; align-items: center; margin-top: 3px; }
+button { width: 100%; min-height: 56px; margin-top: 24px; border: 0; border-radius: 999px; background: var(--bubblgum-role-brand); color: var(--bubblgum-role-on-brand); font: inherit; cursor: pointer; transition: transform .28s cubic-bezier(.2,1.5,.4,1), background .15s; }
+button:hover { background: var(--bubblgum-role-surface-strong); }
+button:active { transform: scale(.96,.91); }
+.privacy { text-align: center; color: var(--bubblgum-role-text-secondary); font-size: .88rem; margin: 16px 0 0; }
+.error p { color: var(--bubblgum-role-text-secondary); overflow-wrap: anywhere; margin: 0; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
