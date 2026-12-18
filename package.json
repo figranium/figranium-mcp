@@ -30,7 +30,7 @@
     "dist/"
   ],
   "scripts": {
-    "build": "tsc && cp api-home.html dist/index.html && cp -R web-assets dist/",
+    "build": "tsc && cp api-home.html dist/index.html && cp -R web-assets dist/ && node scripts/build-web.mjs",
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/test/*.test.js",
     "prepare": "npm run build",
     "prepublishOnly": "npm run build",
@@ -44,7 +44,12 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@tabler/icons-react": "3.56.0",
     "@types/node": "^26.0.0",
+    "bubblgum": "0.1.0",
+    "esbuild": "0.28.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
     "typescript": "^7.0.0",
     "wrangler": "^4.156.0"
   }

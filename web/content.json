@@ -1,0 +1,227 @@
+{
+  "clients": {
+    "ChatGPT": {
+      "icon": "/web-assets/icons/openai.svg",
+      "mode": "cloud",
+      "steps": [
+        {
+          "text": "In ChatGPT, open Settings → Connectors and add a custom MCP connector."
+        },
+        {
+          "code": "https://mcp.figranium.dev/mcp"
+        },
+        {
+          "text": "Connect it and complete Figranium OAuth."
+        },
+        {
+          "text": "Provide your public Figranium instance URL and API key when prompted, then approve access."
+        },
+        {
+          "text": "Your Figranium instance must be publicly reachable for ChatGPT to connect to it."
+        }
+      ]
+    },
+    "Claude": {
+      "icon": "/web-assets/icons/claude-color.png",
+      "mode": "cloud",
+      "steps": [
+        {
+          "text": "In Claude, add Figranium as a custom remote MCP connector."
+        },
+        {
+          "code": "https://mcp.figranium.dev/mcp"
+        },
+        {
+          "text": "Authorize Figranium through OAuth."
+        },
+        {
+          "text": "Enter your public Figranium instance URL and API key and approve the connection."
+        },
+        {
+          "text": "Your Figranium instance must be publicly reachable for Claude to connect to it."
+        }
+      ]
+    },
+    "Gemini": {
+      "icon": "/web-assets/icons/gemini-color.png",
+      "mode": "cloud",
+      "steps": [
+        {
+          "text": "In Gemini, go to Customize → Connectors → Custom and add a custom MCP server."
+        },
+        {
+          "code": "https://mcp.figranium.dev/mcp"
+        },
+        {
+          "text": "Authorize Figranium through OAuth."
+        },
+        {
+          "text": "Enter your public Figranium instance URL and API key to connect your tasks."
+        },
+        {
+          "text": "Your Figranium instance must be publicly reachable for Gemini to connect to it."
+        }
+      ]
+    },
+    "Antigravity": {
+      "icon": "/web-assets/icons/antigravity-color.png",
+      "mode": "local",
+      "steps": [
+        {
+          "text": "In Antigravity, open the Agent panel menu (...) → MCP Servers → Manage MCP Servers and add a local STDIO server running:"
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "Add these environment variables to the server configuration in mcp_config.json:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        },
+        {
+          "text": "You can also configure remote connections with serverUrl: \"https://mcp.figranium.dev/mcp\"."
+        }
+      ]
+    },
+    "Codex": {
+      "icon": "/web-assets/icons/codex-color.png",
+      "mode": "local",
+      "steps": [
+        {
+          "text": "Configure Codex to launch the Figranium MCP server over STDIO."
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "Add these environment variables to the Figranium MCP server configuration:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        }
+      ]
+    },
+    "Claude Code": {
+      "icon": "/web-assets/icons/claudecode-color.png",
+      "mode": "local",
+      "steps": [
+        {
+          "text": "Add Figranium to Claude Code as a local STDIO MCP server using:"
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "Set these environment variables for that MCP server:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        }
+      ]
+    },
+    "Cursor": {
+      "icon": "/web-assets/icons/cursor.svg",
+      "mode": "local",
+      "steps": [
+        {
+          "text": "In Cursor’s MCP settings, add a local STDIO server that runs:"
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "Put these environment variables in the Figranium server entry:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        }
+      ]
+    },
+    "Copilot": {
+      "icon": "/web-assets/icons/githubcopilot.svg",
+      "mode": "local",
+      "steps": [
+        {
+          "text": "In your GitHub Copilot MCP configuration, add Figranium as a local STDIO server running:"
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "Add these environment variables to that server configuration:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        }
+      ]
+    },
+    "Manus": {
+      "icon": "/web-assets/icons/manus.ico",
+      "mode": "local",
+      "steps": [
+        {
+          "text": "Add a custom Figranium MCP server in Manus using the Figranium MCP command:"
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "Supply these environment variables with the server:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        }
+      ]
+    },
+    "Any MCP client": {
+      "icon": "/web-assets/icons/modelcontextprotocol.svg",
+      "mode": "both",
+      "steps": [
+        {
+          "text": "Cloud / remote If your client supports remote OAuth MCP, add:"
+        },
+        {
+          "code": "https://mcp.figranium.dev/mcp"
+        },
+        {
+          "text": "Local / STDIO Otherwise run:"
+        },
+        {
+          "code": "npx -y figranium-mcp"
+        },
+        {
+          "text": "For local clients, add these environment variables to the MCP server configuration:"
+        },
+        {
+          "code": "FIGRANIUM_BASE_URL=http://localhost:11345\nFIGRANIUM_API_KEY=<your API key>"
+        },
+        {
+          "text": "If the MCP server itself runs in Docker, use http://host.docker.internal:11345 instead of localhost."
+        }
+      ]
+    }
+  },
+  "faq": [
+    {
+      "label": "What is an MCP server?",
+      "content": "An MCP server exposes tools and context to compatible AI clients through the Model Context Protocol. Instead of building a separate integration for every agent, one MCP server can make the same capabilities available across supported clients."
+    },
+    {
+      "label": "What can it do?",
+      "content": "It lets AI clients work with Figranium: discover templates and your tasks, create tasks, and run them. That means an agent can find reusable templates or use a Figranium task as the missing API for a website or workflow."
+    },
+    {
+      "label": "Do websites need MCP?",
+      "content": "No. The website does not need an API or an MCP server. Figranium handles the website task, while this MCP server exposes that task to your AI client."
+    },
+    {
+      "label": "Hosted or local?",
+      "content": "No. Cloud clients can connect to the remote OAuth MCP endpoint, while local clients can run the Figranium MCP package over STDIO. The connection dialog above shows the appropriate setup for each client."
+    },
+    {
+      "label": "Is it open source?",
+      "content": "Yes. Both Figranium and the Figranium MCP server are open source, and you can inspect their source on GitHub."
+    }
+  ]
+}
