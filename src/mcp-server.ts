@@ -32,7 +32,7 @@ export function createFigraniumServer({ baseUrl, apiKey }: FigraniumServerConfig
   const host = new URL(BASE_URL).hostname.toLowerCase();
   const cloudApi = host === "cloud.figranium.dev" || host.endsWith(".cloud.figranium.dev") || /^figranium-cloud\.[a-z0-9-]+\.workers\.dev$/.test(host);
   async function apiRequest(endpoint: string, method = "GET", body?: unknown, timeoutMs = 30_000): Promise<any> {
-    const response = await fetch(new URL(endpoint, BASE_URL), {
+    const response = await fetch(new URL(`${BASE_URL}${endpoint}`), {
       method,
       headers: {
         "x-api-key": API_KEY,
@@ -41,7 +41,7 @@ export function createFigraniumServer({ baseUrl, apiKey }: FigraniumServerConfig
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
+      ...(timeoutMs > 0 ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
     if (!response.ok) {
       const detail = await response.text();
@@ -1203,14 +1203,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           variables?: Record<string, string>;
         };
 
-        if (!taskId) {
-          throw new McpError(ErrorCode.InvalidParams, "taskId is required");
+        if (typeof taskId !== "string" || !taskId.trim() || taskId === "." || taskId === "..") {
+          throw new McpError(ErrorCode.InvalidParams, "A valid taskId is required");
         }
 
         if (cloudApi && variables && Object.keys(variables).length) throw new Error("Execution variable overrides are not currently supported by Figranium Cloud; no execution was started.");
         const response = cloudApi
           ? await cloudRequest("/api/v1/executions", "POST", { taskId })
-          : await figranium.runTask(taskId, { variables: variables || {} }, { timeoutMs: 0 });
+          : await apiRequest(`/api/tasks/${encodeURIComponent(taskId)}/api`, "POST", { variables: variables || {} }, 0);
 
         return {
           content: [

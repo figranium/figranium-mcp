@@ -51,3 +51,28 @@ test("Local API-key MCP excludes session-only schedule tools and rejects saved c
     assert.match(JSON.stringify(denied.content), /workspace session/);
   } finally { await client.close(); await server.close(); globalThis.fetch = originalFetch; }
 });
+
+test("Local task execution uses the canonical v1 route under a proxy prefix", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    requests.push(url.pathname);
+    assert.equal(url.pathname, "/proxy/api/tasks/task-123/api");
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.redirect, "manual");
+    assert.deepEqual(JSON.parse(String(init?.body)), {variables:{name:"Ada"}});
+    assert.equal(new Headers(init?.headers).get("x-api-key"), "test-key");
+    return Response.json({success:true, data:"fixture-result"});
+  };
+  const server = createFigraniumServer({ baseUrl: "http://localhost:11345/proxy", apiKey: "test-key" });
+  const client = new Client({ name: "local-run-test", version: "1" });
+  const [a,b] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(b); await client.connect(a);
+    const result = await client.callTool({name:"task_execute",arguments:{taskId:"task-123",variables:{name:"Ada"}}});
+    assert.notEqual(result.isError, true);
+    assert.match(JSON.stringify(result.content), /fixture-result/);
+    assert.equal(requests.length,1);
+  } finally { await client.close(); await server.close(); globalThis.fetch=originalFetch; }
+});
