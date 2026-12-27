@@ -1,12 +1,14 @@
 name: Publish to npm
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
 
 permissions:
   contents: read
+  actions: read
   id-token: write
 
 concurrency:
@@ -19,6 +21,20 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Validate exact tag and release gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_TYPE" == "tag" ]]
+          TAG="$GITHUB_REF_NAME"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+          if [[ "$TAG" == "v2.0.0" ]]; then
+            [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.draft == false and .prerelease == false')" == "true" ]]
+            [[ "$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f event=push --jq '.workflow_runs[0].conclusion // "pending"')" == "success" ]]
+          fi
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -30,11 +46,22 @@ jobs:
           package-manager-cache: false
 
       - name: Verify tag matches package version
-        if: startsWith(github.ref, 'refs/tags/')
         run: test "${GITHUB_REF_NAME}" = "v$(node -p "require('./package.json').version")"
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify package
+        run: npm test && npm run build
+
       - name: Publish package with provenance
-        run: npm publish --access public --provenance
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == "v2.0.0" ]]; then
+            [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
+          fi
+          if npm view "figranium-mcp@${GITHUB_REF_NAME#v}" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "Version already exists; skipping duplicate publish."
+            exit 0
+          fi
+          npm publish --access public --provenance

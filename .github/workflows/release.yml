@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -24,6 +25,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$TAG" == "v2.0.0" ]]; then
+            [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
+            TARGET="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+            [[ "$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$TARGET" -f branch=main -f event=push --jq '.workflow_runs[0].conclusion // "pending"')" == "success" ]]
+          fi
           gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null
 
       - name: Create GitHub release

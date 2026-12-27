@@ -8,20 +8,42 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   publish:
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/')
     name: Publish registry metadata
     runs-on: ubuntu-latest
     environment: mcp-registry-publish
 
     steps:
+      - name: Verify tagged release and npm availability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_TYPE" == "tag" ]]
+          TAG="$GITHUB_REF_NAME"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+          if [[ "$TAG" == "v2.0.0" ]]; then
+            [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.draft == false and .prerelease == false')" == "true" ]]
+            [[ "$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f event=push --jq '.workflow_runs[0].conclusion // "pending"')" == "success" ]]
+          fi
+          for attempt in $(seq 1 30); do
+            if [[ "$(npm view "figranium-mcp@${TAG#v}" version --registry=https://registry.npmjs.org 2>/dev/null || true)" == "${TAG#v}" ]]; then break; fi
+            if [[ "$attempt" == 30 ]]; then echo "::error::npm package not available."; exit 1; fi
+            sleep 10
+          done
       - uses: actions/checkout@v7
 
       - name: Set manifest version from package
         run: |
+          set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
+          [[ "v$VERSION" == "$GITHUB_REF_NAME" ]]
           jq --arg version "$VERSION"             '.version = $version | .packages |= map(if .registryType == "npm" and .identifier == "figranium-mcp" then .version = $version else . end)'             server.json > server.tmp
           mv server.tmp server.json
 
@@ -40,4 +62,9 @@ jobs:
         run: ./mcp-publisher login github --token "$MCP_GITHUB_TOKEN"
 
       - name: Publish registry metadata
-        run: ./mcp-publisher publish
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == "v2.0.0" ]]; then
+            [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
+          fi
+          ./mcp-publisher publish
