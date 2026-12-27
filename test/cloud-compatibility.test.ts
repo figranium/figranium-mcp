@@ -34,3 +34,20 @@ test("Cloud routes Task operations with scoped credentials and reports queued ex
     assert.deepEqual(requests.map(r => [r.method,r.path]), [["GET","/api/v1/tasks"],["POST","/api/v1/tasks"],["GET","/api/v1/tasks"],["PUT","/api/v1/tasks/123"],["DELETE","/api/v1/tasks/123"],["POST","/api/v1/executions"],["GET","/api/executions"]]);
   } finally { await client.close(); await server.close(); globalThis.fetch = oldFetch; }
 });
+
+test("Local API-key MCP excludes session-only schedule tools and rejects saved calls", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { assert.fail("Schedule administration must not make an API request"); };
+  const server = createFigraniumServer({ baseUrl: "http://localhost:11345", apiKey: "test-key" });
+  const client = new Client({ name: "local-test", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(b); await client.connect(a);
+    const result = await client.listTools();
+    assert.ok(result.tools.some(tool => tool.name === "task_execute"));
+    assert.ok(!result.tools.some(tool => tool.name.startsWith("schedule_")));
+    const denied = await client.callTool({ name: "schedule_list", arguments: {} });
+    assert.equal(denied.isError, true);
+    assert.match(JSON.stringify(denied.content), /workspace session/);
+  } finally { await client.close(); await server.close(); globalThis.fetch = originalFetch; }
+});

@@ -150,7 +150,7 @@ Edit `~/.cursor/mcp.json`:
 To verify the installation:
 1. Ensure `FIGRANIUM_API_KEY` is provided in the configuration.
 2. In your client (Cline, Claude Desktop, Cursor), reload or restart MCP servers.
-3. Verify that tools (`create_task`, `task_list`, `task_execute`, `schedule_list`, etc.) and resources (`figranium://schemas/task-v1.json`, `figranium://docs/agent-spec.md`) are active.
+3. Verify that tools (`create_task`, `task_list`, `task_execute`, `execution_list`, etc.) and resources (`figranium://schemas/task-v1.json`, `figranium://docs/agent-spec.md`) are active.
 
 ---
 

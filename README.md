@@ -70,12 +70,8 @@ Once connected, an agent can work with Figranium without manually calling its AP
 | `create_task` | Create a new Task |
 | `task_execute` | Execute a Task with optional variable overrides |
 | `execution_list` | Inspect previous executions |
-| `schedule_list` | Find scheduled Tasks |
-| `schedule_get_all_status` | Inspect scheduler state |
-| `schedule_get_status` | Inspect one Task's schedule |
-| `schedule_set` | Create or update a schedule |
-| `schedule_delete` | Remove a schedule |
-| `schedule_describe` | Validate and preview a schedule |
+
+Schedule administration requires an authenticated workspace session and is not exposed through this API-key MCP server. Configure schedules in the Figranium workspace or call `task_execute` from an external scheduler. Previously available `schedule_*` tools now return a migration message without sending an unauthorized request.
 
 The server also exposes `figranium://schemas/task-v1.json`, allowing clients to inspect the Figranium Task schema directly.
 
