@@ -10,7 +10,6 @@
 
 - Execute local Tasks through the canonical `POST /api/tasks/:id/api` route instead of the retired SDK alias.
 - Preserve reverse-proxy prefixes for direct API calls, validate Task IDs, block redirects and preserve unbounded Task execution timeouts.
-- Keep Cloud execution asynchronous and separate from local Task execution.
 
 ## [1.7.0] - 2026-11-28
 
