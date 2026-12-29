@@ -1,0 +1,5 @@
+{
+  "tag": "v2.0.0",
+  "target": "f09a85064cb213eefe02948adbb43d1a21dec593",
+  "notes": "### Browsers 1.0 compatibility\n- Use the canonical saved Task execution API and validate request parameters and execution errors.\n- Remove session-only schedule tools; configure schedules in the Browsers dashboard."
+}
