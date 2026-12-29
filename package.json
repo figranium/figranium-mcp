@@ -46,7 +46,7 @@
   "devDependencies": {
     "@tabler/icons-react": "3.56.0",
     "@types/node": "^26.0.0",
-    "bubblgum": "0.1.0",
+    "bubblgum": "0.1.1",
     "esbuild": "0.28.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
