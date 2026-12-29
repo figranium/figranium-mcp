@@ -1,10 +1,13 @@
 name: Publish MCP Registry
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
+    branches: [main]
+    paths:
+      - ".github/release-requests/registry-v2.0.0-retry.json"
 
 permissions:
   contents: read
@@ -12,59 +15,85 @@ permissions:
 
 jobs:
   publish:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     name: Publish registry metadata
     runs-on: ubuntu-latest
     environment: mcp-registry-publish
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
 
     steps:
       - name: Verify tagged release and npm availability
+        id: verify
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF_TYPE" == "tag" ]]
-          TAG="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            TAG="$GITHUB_REF_NAME"
+            TARGET="$GITHUB_SHA"
+          else
+            [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$(TZ=Africa/Cairo date +%F)" == 2026-12-29 ]]
+            MARKER="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/release-requests/registry-v2.0.0-retry.json?ref=$GITHUB_SHA" --jq .content | base64 -d)"
+            TAG="$(jq -er .tag <<<"$MARKER")"
+            TARGET="$(jq -er .target <<<"$MARKER")"
+            [[ "$TAG" == v2.0.0 && "$TARGET" == f09a85064cb213eefe02948adbb43d1a21dec593 ]]
+            COMPARE="$(gh api "repos/$GITHUB_REPOSITORY/compare/$TARGET...$GITHUB_SHA")"
+            jq -e '.status == "ahead" and (.files | length == 3) and ([.files[].filename] | sort) == [".github/release-requests/registry-v2.0.0-retry.json", ".github/release-requests/v2.0.0.json", ".github/workflows/publish-mcp-registry.yml"]' <<<"$COMPARE" >/dev/null
+          fi
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$TARGET" ]]
           if [[ "$TAG" == "v2.0.0" ]]; then
             [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
             [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.draft == false and .prerelease == false')" == "true" ]]
-            [[ "$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f event=push --jq '.workflow_runs[0].conclusion // "pending"')" == "success" ]]
+            [[ "$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$TARGET" -f branch=main -f event=push --jq '.workflow_runs[0].conclusion // "pending"')" == "success" ]]
           fi
           for attempt in $(seq 1 30); do
             if [[ "$(npm view "figranium-mcp@${TAG#v}" version --registry=https://registry.npmjs.org 2>/dev/null || true)" == "${TAG#v}" ]]; then break; fi
             if [[ "$attempt" == 30 ]]; then echo "::error::npm package not available."; exit 1; fi
             sleep 10
           done
+          printf 'tag=%s\nsha=%s\n' "$TAG" "$TARGET" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.verify.outputs.sha }}
+          persist-credentials: false
 
       - name: Set manifest version from package
+        env:
+          TARGET_TAG: ${{ steps.verify.outputs.tag }}
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
-          [[ "v$VERSION" == "$GITHUB_REF_NAME" ]]
+          [[ "v$VERSION" == "$TARGET_TAG" ]]
+          jq -e '.name == "io.github.figranium/figranium-mcp" and any(.packages[]; .registryType == "npm" and .identifier == "figranium-mcp")' server.json >/dev/null
           jq --arg version "$VERSION"             '.version = $version | .packages |= map(if .registryType == "npm" and .identifier == "figranium-mcp" then .version = $version else . end)'             server.json > server.tmp
           mv server.tmp server.json
 
-      - name: Install MCP publisher
+      - name: Install pinned MCP publisher
         run: |
-          curl --fail --location --silent --show-error \
-            "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" \
-            | tar xz mcp-publisher
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --location --silent --show-error --output "$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.48/$archive"
+          printf '%s  %s\n' 480095a6fff36b0e55ab1298098d998460af706dc290d35be22629b81abb0f7d "$archive" | sha256sum --check -
+          tar xzf "$archive" mcp-publisher
+          rm "$archive"
 
       - name: Validate registry manifest
         run: ./mcp-publisher validate
 
       - name: Authenticate to MCP Registry
-        env:
-          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
-        run: ./mcp-publisher login github --token "$MCP_GITHUB_TOKEN"
+        run: ./mcp-publisher login github-oidc
 
       - name: Publish registry metadata
+        env:
+          TARGET_TAG: ${{ steps.verify.outputs.tag }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF_NAME" == "v2.0.0" ]]; then
+          if [[ "$TARGET_TAG" == "v2.0.0" ]]; then
             [[ "$(TZ=Africa/Cairo date +%F)" == "2026-12-29" ]]
           fi
           ./mcp-publisher publish
